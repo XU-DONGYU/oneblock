@@ -57,6 +57,11 @@ public final class Flow {
         public boolean optional = false;
         public boolean reveal = false;  // 找不到就先点一下屏幕正中（唤出会隐藏的控制层）再找
         public int tries = 1;           // gesture：点几次。配合 by/pattern 当「点完应该出现什么」的验收条件
+        public String expect = "";      // 点完后要等到的文字/描述；空则仍按 gapMs 死等
+        public String expectBy = "any";
+        public String expectFind = "";
+        public long expectTimeoutMs = 900;
+        public boolean expectGone = false; // 点完后等到目标自己消失（确认框关掉）
 
         private Pattern compiled;
 
@@ -228,6 +233,11 @@ public final class Flow {
                         s.gapMs = so.optLong("gapMs", 500);
                         s.optional = so.optBoolean("optional", false);
                         s.reveal = so.optBoolean("reveal", false);
+                        s.expect = so.optString("expect", "");
+                        s.expectBy = so.optString("expectBy", "any");
+                        s.expectFind = so.optString("expectFind", "");
+                        s.expectTimeoutMs = so.optLong("expectTimeoutMs", 900);
+                        s.expectGone = so.optBoolean("expectGone", false);
                         s.x = (float) so.optDouble("x", 0.5);
                         s.y = (float) so.optDouble("y", 0.5);
                         f.steps.add(s);
