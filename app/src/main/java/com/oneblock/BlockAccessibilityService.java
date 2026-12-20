@@ -8,6 +8,11 @@ import android.graphics.Rect;
 import android.util.DisplayMetrics;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
+
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 无障碍服务：读当前窗口控件树，点击「更多 / 拉黑 / 确认」。
@@ -33,9 +38,15 @@ public class BlockAccessibilityService extends AccessibilityService {
             return;
         }
         CharSequence p = event.getPackageName();
-        if (p != null) {
-            lastPackage = p.toString();
+        if (p == null) {
+            return;
         }
+        String pkg = p.toString();
+        // 悬浮球自己的窗口、状态栏事件不能盖掉正在看的 App，否则箭头会闪、流程会认错包名
+        if (pkg.equals(getPackageName()) || "com.android.systemui".equals(pkg)) {
+            return;
+        }
+        lastPackage = pkg;
     }
 
     @Override
@@ -51,10 +62,66 @@ public class BlockAccessibilityService extends AccessibilityService {
 
     public AccessibilityNodeInfo root() {
         try {
+            AccessibilityNodeInfo fromWindows = rootFromWindows();
+            if (fromWindows != null) {
+                return fromWindows;
+            }
+            // 没有别的 App 窗口时，才读自己的界面（设置页，或 debug 里的模拟时间线）
             return getRootInActiveWindow();
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /**
+     * 悬浮窗有时会变成 active window。优先拿目标 App 自己的窗口，避免读到「拉」字球。
+     */
+    private AccessibilityNodeInfo rootFromWindows() {
+        List<AccessibilityWindowInfo> windows;
+        try {
+            windows = getWindows();
+        } catch (Throwable t) {
+            return null;
+        }
+        if (windows == null || windows.isEmpty()) {
+            return null;
+        }
+        AccessibilityNodeInfo best = null;
+        int bestScore = -1;
+        for (int i = 0; i < windows.size(); i++) {
+            AccessibilityWindowInfo w = windows.get(i);
+            if (w == null || w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) {
+                continue;
+            }
+            AccessibilityNodeInfo r;
+            try {
+                r = w.getRoot();
+            } catch (Throwable t) {
+                continue;
+            }
+            if (r == null) {
+                continue;
+            }
+            String pkg = UiUtil.s(r.getPackageName());
+            if (pkg.isEmpty() || pkg.equals(getPackageName())) {
+                continue;
+            }
+            int score = 0;
+            if (w.isActive()) {
+                score += 4;
+            }
+            if (w.isFocused()) {
+                score += 2;
+            }
+            if (!lastPackage.isEmpty() && pkg.equals(lastPackage)) {
+                score += 3;
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = r;
+            }
+        }
+        return best;
     }
 
     /**
@@ -93,9 +160,28 @@ public class BlockAccessibilityService extends AccessibilityService {
             Path p = new Path();
             p.moveTo(x, y);
             GestureDescription.StrokeDescription stroke =
-                    new GestureDescription.StrokeDescription(p, 0, 60);
+                    new GestureDescription.StrokeDescription(p, 0, 50);
             GestureDescription gd = new GestureDescription.Builder().addStroke(stroke).build();
-            return dispatchGesture(gd, null, null);
+            final CountDownLatch done = new CountDownLatch(1);
+            final boolean[] finished = new boolean[] {false};
+            boolean dispatched = dispatchGesture(gd, new GestureResultCallback() {
+                @Override
+                public void onCompleted(GestureDescription gestureDescription) {
+                    finished[0] = true;
+                    done.countDown();
+                }
+
+                @Override
+                public void onCancelled(GestureDescription gestureDescription) {
+                    done.countDown();
+                }
+            }, null);
+            if (!dispatched) {
+                return false;
+            }
+            // 等到这一下真的点完再找下一步，避免菜单还没出来就开始扫
+            done.await(220, TimeUnit.MILLISECONDS);
+            return finished[0] || dispatched;
         } catch (Throwable t) {
             return false;
         }
