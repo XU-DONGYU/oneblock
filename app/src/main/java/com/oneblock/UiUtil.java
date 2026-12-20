@@ -20,7 +20,7 @@ public final class UiUtil {
         return cs == null ? "" : cs.toString();
     }
 
-    /** 广度优先把控件树摊平成列表，limit 防止超大列表把内存吃满。 */
+    /** 广度优先把控件树摊平成列表，limit 防止超大列表把内存吃满。不可见子树直接跳过，X 时间线会快一截。 */
     public static List<AccessibilityNodeInfo> flatten(AccessibilityNodeInfo root, int limit) {
         List<AccessibilityNodeInfo> out = new ArrayList<AccessibilityNodeInfo>();
         if (root == null) {
@@ -35,6 +35,14 @@ public final class UiUtil {
             if (n == null) {
                 continue;
             }
+            boolean visible = true;
+            try {
+                visible = n.isVisibleToUser();
+            } catch (Throwable ignored) {
+            }
+            if (!visible && n != root) {
+                continue;
+            }
             out.add(n);
             int count = n.getChildCount();
             for (int i = 0; i < count; i++) {
@@ -47,6 +55,23 @@ public final class UiUtil {
         return out;
     }
 
+    public static String valueOf(AccessibilityNodeInfo n, String by) {
+        if (n == null) {
+            return "";
+        }
+        if ("desc".equals(by)) {
+            return s(n.getContentDescription());
+        }
+        if ("id".equals(by)) {
+            return s(n.getViewIdResourceName());
+        }
+        if ("any".equals(by)) {
+            String t = s(n.getText());
+            return t.isEmpty() ? s(n.getContentDescription()) : t;
+        }
+        return s(n.getText());
+    }
+
     /**
      * by = text | desc | id
      */
@@ -56,13 +81,9 @@ public final class UiUtil {
         }
         for (int i = 0; i < nodes.size(); i++) {
             AccessibilityNodeInfo n = nodes.get(i);
-            String v;
-            if ("desc".equals(by)) {
+            String v = valueOf(n, by);
+            if (v.isEmpty() && "any".equals(by)) {
                 v = s(n.getContentDescription());
-            } else if ("id".equals(by)) {
-                v = s(n.getViewIdResourceName());
-            } else {
-                v = s(n.getText());
             }
             if (v.isEmpty()) {
                 continue;
@@ -72,6 +93,12 @@ public final class UiUtil {
             }
             if (p.matcher(v).find()) {
                 return n;
+            }
+            if ("any".equals(by)) {
+                String d = s(n.getContentDescription());
+                if (!d.isEmpty() && !d.equals(v) && p.matcher(d).find()) {
+                    return n;
+                }
             }
         }
         return null;
@@ -85,23 +112,19 @@ public final class UiUtil {
         }
         for (int i = 0; i < nodes.size(); i++) {
             AccessibilityNodeInfo n = nodes.get(i);
-            String v;
-            if ("desc".equals(by)) {
-                v = s(n.getContentDescription());
-            } else if ("id".equals(by)) {
-                v = s(n.getViewIdResourceName());
-            } else {
-                v = s(n.getText());
+            String v = valueOf(n, by);
+            boolean hit = !v.isEmpty() && p.matcher(v).find();
+            if (!hit && "any".equals(by)) {
+                String d = s(n.getContentDescription());
+                hit = !d.isEmpty() && p.matcher(d).find();
             }
-            if (v.isEmpty()) {
+            if (!hit) {
                 continue;
             }
             if (visibleOnly && !n.isVisibleToUser()) {
                 continue;
             }
-            if (p.matcher(v).find()) {
-                out.add(n);
-            }
+            out.add(n);
         }
         return out;
     }
@@ -115,18 +138,12 @@ public final class UiUtil {
         if (nodes == null || nodes.isEmpty()) {
             return null;
         }
-        int mid = screenHeight / 2;
-        AccessibilityNodeInfo best = null;
-        int bestTop = Integer.MIN_VALUE;
+        int[] tops = new int[nodes.size()];
         for (int i = 0; i < nodes.size(); i++) {
-            AccessibilityNodeInfo n = nodes.get(i);
-            int top = rect(n).top;
-            if (top <= mid && top > bestTop) {
-                bestTop = top;
-                best = n;
-            }
+            tops[i] = rect(nodes.get(i)).top;
         }
-        return best != null ? best : nodes.get(0);
+        int idx = MatchRules.pickCenterIndex(tops, screenHeight);
+        return idx < 0 ? null : nodes.get(idx);
     }
 
     /** 自己不可点就往上找，最多 5 层。 */

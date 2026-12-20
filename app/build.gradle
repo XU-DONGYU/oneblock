@@ -10,8 +10,12 @@ android {
         applicationId "com.oneblock"
         minSdk 26
         targetSdk 34
-        versionCode 17
-        versionName "2.7"
+        versionCode 18
+        versionName "2.8"
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
     }
 
     compileOptions {
@@ -33,6 +37,10 @@ android {
         abortOnError false
         checkReleaseBuilds false
     }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
 }
 
 

@@ -203,7 +203,7 @@ public class OverlayService extends Service implements FlowEngine.Listener {
             case MotionEvent.ACTION_CANCEL: {
                 long held = SystemClock.uptimeMillis() - downAt;
                 if (!dragged) {
-                    if (held >= 600) {
+                    if (held >= 780) {
                         BlockAccessibilityService acc = BlockAccessibilityService.instance;
                         if (acc == null) {
                             toast("先去设置里打开无障碍服务");
@@ -246,8 +246,12 @@ public class OverlayService extends Service implements FlowEngine.Listener {
                 if (ball != null) {
                     ball.setBackground(dot(color));
                 }
-                if (state != FlowEngine.STATE_IDLE) {
+                // 成功和执行中只靠球的颜色反馈，避免 Toast 挡住下一次滑动或点击
+                if (state == FlowEngine.STATE_FAIL) {
                     toast(msg);
+                }
+                if (state == FlowEngine.STATE_IDLE && ball != null) {
+                    ball.setBackground(dot(0xff111827));
                 }
                 if (state == FlowEngine.STATE_OK || state == FlowEngine.STATE_FAIL) {
                     main.postDelayed(new Runnable() {
@@ -338,7 +342,7 @@ public class OverlayService extends Service implements FlowEngine.Listener {
                     } catch (Throwable ignored) {
                     }
                     try {
-                        Thread.sleep(500);
+                        Thread.sleep(180);
                     } catch (InterruptedException e) {
                         return;
                     }

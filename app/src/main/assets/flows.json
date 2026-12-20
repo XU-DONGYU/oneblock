@@ -6,37 +6,44 @@
       "packages": ["com.twitter.android"],
       "detect": { "by": "desc", "pattern": "^悬浮视频播放器$" },
       "attempts": 2,
-      "notes": "全屏播放器：点作者那行里的 @handle 进主页 → 更多选项 → 屏蔽 → 屏蔽 → 返回回到播放器。播放器控制层会自动隐藏，所以这一步带 reveal：找不到控件就先点一下屏幕正中把它唤出来。",
+      "resetFind": ["屏蔽", "Block", "取消屏蔽", "Unblock", "举报", "Report"],
+      "notes": "全屏播放器：点作者那行里的 @handle 进主页 → 更多选项 → 屏蔽 → 屏蔽 → 返回回到播放器。控制条隐藏时 reveal 会点屏幕唤出；如果第一下反而把已显示的控制条关掉，会再点一次。",
       "steps": [
-        { "action": "wait", "ms": 80 },
         {
           "action": "click",
-          "by": "text",
+          "by": "any",
           "pattern": "^@[^\\s]+$",
           "reveal": true,
-          "timeoutMs": 3000,
-          "gapMs": 1600
+          "timeoutMs": 2200,
+          "expect": "更多选项|More options",
+          "expectBy": "any",
+          "expectTimeoutMs": 1800
         },
         {
           "action": "click",
-          "by": "desc",
-          "pattern": "^更多选项$",
-          "timeoutMs": 2500,
-          "gapMs": 150
+          "by": "any",
+          "pattern": "^(更多选项|More options)$",
+          "timeoutMs": 1800,
+          "expect": "屏蔽|封锁|拉黑|Block|取消屏蔽|Unblock",
+          "expectFind": "屏蔽",
+          "expectTimeoutMs": 900
         },
         {
           "action": "click",
-          "by": "text",
+          "by": "any",
           "pattern": "^(block|屏蔽|封锁|拉黑)",
-          "timeoutMs": 2500,
-          "gapMs": 150
+          "find": "屏蔽",
+          "timeoutMs": 1600,
+          "expect": "^(block|屏蔽|封锁|拉黑|确定|确认)$",
+          "expectTimeoutMs": 900
         },
         {
           "action": "click",
-          "by": "text",
+          "by": "any",
           "pattern": "^(block|屏蔽|封锁|拉黑|确定|确认)$",
-          "timeoutMs": 2500,
-          "gapMs": 200
+          "timeoutMs": 1600,
+          "expectGone": true,
+          "expectTimeoutMs": 900
         },
         { "action": "back" }
       ]
@@ -44,61 +51,70 @@
     {
       "name": "X（Twitter）· 用户主页",
       "packages": ["com.twitter.android"],
-      "detect": { "by": "desc", "pattern": "^更多选项$" },
+      "detect": { "by": "any", "pattern": "^(更多选项|More options)$" },
       "attempts": 2,
-      "notes": "别人的主页：右上角「更多选项」→「屏蔽 @用户」→ 确认。已屏蔽的号菜单里是「取消屏蔽」，匹配不到。",
+      "resetFind": ["屏蔽", "Block", "取消屏蔽", "Unblock", "举报", "Report"],
+      "notes": "别人的主页：右上角「更多选项」→「屏蔽 @用户」→ 确认。已屏蔽的号菜单里是「取消屏蔽」，会马上停住并提示，不会空等到超时。",
       "steps": [
-        { "action": "wait", "ms": 80 },
         {
           "action": "click",
-          "by": "desc",
-          "pattern": "^更多选项$",
-          "timeoutMs": 2500,
-          "gapMs": 150
+          "by": "any",
+          "pattern": "^(更多选项|More options)$",
+          "timeoutMs": 1600,
+          "expect": "屏蔽|封锁|拉黑|Block|取消屏蔽|Unblock",
+          "expectTimeoutMs": 800
         },
         {
           "action": "click",
-          "by": "text",
+          "by": "any",
           "pattern": "^(block|屏蔽|封锁|拉黑)",
-          "timeoutMs": 2500,
-          "gapMs": 150
+          "find": "屏蔽",
+          "timeoutMs": 1400,
+          "expect": "^(block|屏蔽|封锁|拉黑|确定|确认)$",
+          "expectTimeoutMs": 800
         },
         {
           "action": "click",
-          "by": "text",
+          "by": "any",
           "pattern": "^(block|屏蔽|封锁|拉黑|确定|确认)$",
-          "timeoutMs": 2500,
-          "gapMs": 60
+          "timeoutMs": 1400,
+          "expectGone": true,
+          "expectTimeoutMs": 800
         }
       ]
     },
     {
       "name": "X（Twitter）",
       "packages": ["com.twitter.android"],
-      "notes": "时间线/帖子页：每条帖子右上角「发帖选项」→「屏蔽 @用户」→「屏蔽」。一屏好几条时取屏幕中间那条。全屏视频页没有这个按钮，先退出全屏。",
+      "attempts": 2,
+      "resetFind": ["屏蔽", "Block", "取消屏蔽", "Unblock", "举报", "Report"],
+      "notes": "时间线/帖子页：每条帖子右上角「发帖选项」→「屏蔽 @用户」→「屏蔽」。一屏好几条时取屏幕中间那条。若屏蔽藏在 @用户 二级菜单里，会先展开再点。点完等下一步出现，不再固定空等。",
       "steps": [
-        { "action": "wait", "ms": 80 },
         {
           "action": "click",
-          "by": "desc",
-          "pattern": "^(发帖选项|更多|更多选项|more|more options)$",
+          "by": "any",
+          "pattern": "^(发帖选项|帖子选项|更多|更多选项|more|more options|post options|post actions)$",
           "pick": "center",
-          "timeoutMs": 2500,
-          "gapMs": 120
+          "timeoutMs": 1600,
+          "expect": "屏蔽|封锁|拉黑|Block|取消屏蔽|Unblock|举报|Report|隐藏|Mute",
+          "expectTimeoutMs": 800
         },
         {
           "action": "click",
-          "by": "text",
+          "by": "any",
           "pattern": "^(block|屏蔽|封锁|拉黑)",
-          "timeoutMs": 2500,
-          "gapMs": 120
+          "find": "屏蔽",
+          "timeoutMs": 1400,
+          "expect": "^(block|屏蔽|封锁|拉黑|确定|确认)$",
+          "expectTimeoutMs": 800
         },
         {
           "action": "click",
-          "by": "text",
+          "by": "any",
           "pattern": "^(block|屏蔽|封锁|拉黑|确定|确认)$",
-          "timeoutMs": 2500,
-          "gapMs": 60
+          "timeoutMs": 1400,
+          "expectGone": true,
+          "expectTimeoutMs": 800
         }
       ]
     },
